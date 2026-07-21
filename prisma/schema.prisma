@@ -1,0 +1,49 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum TaskStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model MediaTask {
+  id           String      @id @default(uuid())
+  originalName String
+  filePath     String
+  fileSize     Int
+  mimeType     String
+  status       TaskStatus  @default(PENDING)
+  failureReason String?
+  result       AnalysisResult?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model AnalysisResult {
+  id               String    @id @default(uuid())
+  taskId           String    @unique
+  task             MediaTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  
+  // Requirement 3: At least 4 checks
+  isBlurry         Boolean   @default(false)
+  blurScore        Float?    // e.g., Laplacian variance
+  brightness       Float?    // Average luminance
+  isLowLight       Boolean   @default(false)
+  detectedOcrText  String?   // Extracted license plate/text
+  isValidPlate     Boolean   @default(false) // Indian plate format check (e.g. KA01AB1234)
+  isDuplicate      Boolean   @default(false) // Perceptual hash/md5 check
+  width            Int?
+  height           Int?
+
+  summary          String?   // Structured issue summary
+  rawOutput        Json?     // Extra AI/heuristic details
+  createdAt        DateTime  @default(now())
+}
